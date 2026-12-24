@@ -9,6 +9,10 @@ const CompanySchema = new mongoose.Schema(
     companyWebsite: { type: String },
     companySize: { type: String },
     companyAddress: { type: String },
+    // location behind companyAddress: country/state ids and the city name
+    companyCountry: { type: String },
+    companyState: { type: String },
+    companyCity: { type: String },
     companyIndustry: { type: String },
     jobsPosted: [
       {

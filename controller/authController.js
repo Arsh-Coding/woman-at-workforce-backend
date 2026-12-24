@@ -16,6 +16,8 @@ const signup = async (req, res) => {
       companyId,
       ...otherProfileData
     } = req.body;
+    // a membership is only ever granted after a verified payment
+    delete otherProfileData.membership;
 
     const existingUser = await User.findOne({ $or: [{ email }, { username }] });
     if (existingUser)

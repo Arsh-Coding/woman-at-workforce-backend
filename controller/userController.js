@@ -115,6 +115,9 @@ const updateUserProfile = async (req, res) => {
         "companySize",
         "companyIndustry",
         "companyAddress",
+        "companyCountry",
+        "companyState",
+        "companyCity",
         "companyDescription",
       ];
 
@@ -154,11 +157,25 @@ const applyToJob = async (req, res) => {
         .json({ success: false, message: "Job ID required" });
     }
 
-    // Check if already applied
-    if (user.appliedJobs.includes(jobId)) {
+    // Check if already applied (appliedJobs holds { jobId, dateApplied } objects)
+    if (user.appliedJobs.some((applied) => applied.jobId === Number(jobId))) {
       return res
         .status(409)
         .json({ success: false, message: "Already applied to this job" });
+    }
+
+    const job = await Jobs.findOne({ id: Number(jobId) }, { expiresAt: 1 });
+    if (!job) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Job not found" });
+    }
+    if (job.expiresAt && job.expiresAt <= new Date()) {
+      return res.status(400).json({
+        success: false,
+        code: "JOB_EXPIRED",
+        message: "This job has expired and is no longer accepting applications",
+      });
     }
 
     user.appliedJobs.push({ jobId: Number(jobId) });

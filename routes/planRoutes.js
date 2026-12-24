@@ -1,11 +1,12 @@
 const express = require("express");
 const router = express.Router();
-const { getAllPlans, createPlan } = require("../controller/planController");
+const { getAllPlans } = require("../controller/planController");
 
 // GET all plans
 router.get("/", getAllPlans);
 
-// Optional: POST route to add plans (if needed from admin panel)
-router.post("/", createPlan);
+// Plans are created and updated with scripts/seedPlans.js.
+// The old open `POST /plans` route was removed: it had no authentication,
+// so anyone could create a plan (including a free copy of a paid one).
 
 module.exports = router;

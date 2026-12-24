@@ -3,7 +3,7 @@ const Plan = require("../models/pricing.model");
 // GET all plans
 exports.getAllPlans = async (req, res) => {
   try {
-    const plans = await Plan.find();
+    const plans = await Plan.find().sort({ sortOrder: 1, amount: 1 });
 
     res.status(200).json(plans);
   } catch (err) {

@@ -14,6 +14,7 @@ const resumeRoutes = require("./routes/resumeRoutes");
 const locationRoutes = require("./routes/locationRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const planRoutes = require("./routes/planRoutes");
+const membershipRoutes = require("./routes/membershipRoutes");
 const applicationRoutes = require("./routes/applicantRoutes");
 const contactRoutes = require("./routes/contactRoutes");
 
@@ -38,6 +39,7 @@ app.use("/", resumeRoutes);
 app.use("/locations", locationRoutes);
 app.use("/notifications", notificationRoutes);
 app.use("/plans", planRoutes);
+app.use("/membership", membershipRoutes);
 app.use("/applicants", applicationRoutes);
 app.use("/", contactRoutes);
 

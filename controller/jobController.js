@@ -1,6 +1,12 @@
 const JobData = require("../models/job.model");
 const User = require("../models/User.model");
 const Company = require("../models/company.model");
+const {
+  getEffectivePlan,
+  countLiveJobs,
+  postingLimit,
+  jobExpiryDate,
+} = require("../services/membershipService");
 
 const getJobs = async (req, res) => {
   try {
@@ -138,6 +144,21 @@ const postJob = async (req, res) => {
         .json({ success: false, message: "Required fields missing" });
     }
 
+    // membership limits
+    const { plan } = await getEffectivePlan(user);
+    const limit = postingLimit(plan);
+    if (limit !== null) {
+      const liveJobs = await countLiveJobs(companyId);
+      if (liveJobs >= limit) {
+        return res.status(403).json({
+          success: false,
+          code: "PLAN_LIMIT_REACHED",
+          message: `Your ${plan.title} plan allows ${limit} live job posts and you have ${liveJobs}. Upgrade your plan to post more.`,
+        });
+      }
+    }
+
+    const datePosted = new Date();
     const job = new JobData({
       id,
       title,
@@ -146,14 +167,26 @@ const postJob = async (req, res) => {
       categoryIds,
       jobType,
       description,
-      featured,
+      // featured listings are a paid-plan feature
+      featured: plan.featuredJobs ? Boolean(featured) : false,
       salary,
       roles,
       companyId,
-      datePosted: new Date(),
+      datePosted,
+      expiresAt: jobExpiryDate(plan, datePosted),
     });
 
-    await job.save();
+    try {
+      await job.save();
+    } catch (err) {
+      if (err?.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: `A job with ID ${id} already exists. Please use a different Job ID.`,
+        });
+      }
+      throw err;
+    }
 
     await Company.findOneAndUpdate(
       { companyId },
@@ -236,9 +269,28 @@ const updateJob = async (req, res) => {
       return res.status(403).json({ message: "Access denied to update job" });
     }
 
+    // Fields an edit must not change: identity, owner, posting date and
+    // expiry (otherwise editing a job would extend its visibility).
+    const {
+      _id,
+      __v,
+      id: _jobId,
+      companyId: _companyId,
+      datePosted: _datePosted,
+      expiresAt: _expiresAt,
+      ...changes
+    } = req.body || {};
+
+    // Featured is a paid-plan feature: it can't be switched on without one,
+    // but a job that is already featured keeps it.
+    if (changes.featured && !existingJob.featured) {
+      const { plan } = await getEffectivePlan(user);
+      if (!plan.featuredJobs) changes.featured = false;
+    }
+
     const updatedJob = await JobData.findOneAndUpdate(
       { id: parseInt(id) },
-      { $set: req.body },
+      { $set: changes },
       { new: true }
     );
 
@@ -249,8 +301,30 @@ const updateJob = async (req, res) => {
   }
 };
 
+// Distinct job types present on jobs in the DB (used by the job list filters)
+const getJobTypes = async (req, res) => {
+  try {
+    const jobTypes = await JobData.distinct("jobType");
+    res.json(jobTypes.filter(Boolean).sort());
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+};
+
+// Distinct job locations (used by the location picker in the job search)
+const getJobLocations = async (req, res) => {
+  try {
+    const locations = await JobData.distinct("location");
+    res.json(locations.filter(Boolean).sort((a, b) => a.localeCompare(b)));
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+};
+
 module.exports = {
   getJobs,
+  getJobTypes,
+  getJobLocations,
   getJobById,
   getJobStats,
   postJob,

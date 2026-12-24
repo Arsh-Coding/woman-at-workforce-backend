@@ -34,6 +34,10 @@ const userSchema = new mongoose.Schema(
       companySize: { type: String },
       companyIndustry: { type: String },
       companyAddress: { type: String },
+      // location behind companyAddress: country/state ids and the city name
+      companyCountry: { type: String },
+      companyState: { type: String },
+      companyCity: { type: String },
       companyDescription: { type: String },
     },
 
@@ -49,6 +53,17 @@ const userSchema = new mongoose.Schema(
         dateApplied: { type: Date, default: Date.now },
       },
     ],
+
+    // Paid employer membership, set only after a verified Razorpay payment.
+    // No membership (or an expired one) means the free plan applies.
+    membership: {
+      plan: { type: mongoose.Schema.Types.ObjectId, ref: "Plan" },
+      planSlug: { type: String },
+      planTitle: { type: String },
+      startedAt: { type: Date },
+      expiresAt: { type: Date },
+      lastPaymentId: { type: String },
+    },
   },
   { timestamps: true }
 );
